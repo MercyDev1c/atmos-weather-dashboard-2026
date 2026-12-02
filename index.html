@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ATMOS is your personal weather dashboard. Get current weather conditions and a seven-day forecast.">
+    <title>ATMOS — Weather, Clearly.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <div class="page-wrapper">
+
+        <header class="top-bar">
+            <div class="logo">ATMOS.</div>
+            <div class="live-status">
+                <span class="live-dot"></span>
+                Live weather
+            </div>
+        </header>
+
+        <main>
+            <section class="intro">
+                <h1>Read the sky.</h1>
+                <p>Everything you need to know about the weather, in one place.</p>
+            </section>
+
+            <form class="search-box" id="search-form">
+                <input
+                    type="text"
+                    id="city-input"
+                    placeholder="Search for a city..."
+                    aria-label="Enter city name"
+                    required
+                >
+                <button type="submit" id="search-button">Search</button>
+            </form>
+
+            <p id="search-message" role="status"></p>
+
+            <section class="weather-card">
+                <div>
+                    <p class="weather-location">
+                        <span id="city-name">Loading...</span>,
+                        <span id="country-name"></span>
+                    </p>
+
+                    <div class="weather-main">
+                        <span class="weather-icon" id="weather-icon">☀️</span>
+                        <div>
+                            <div class="weather-temperature" id="current-temp">--°</div>
+                            <p class="weather-description" id="weather-description">Getting weather...</p>
+                            <p class="feels-like">
+                                Feels like <span id="feels-like">--°C</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="weather-details">
+                    <div class="detail-item">
+                        <span>Humidity</span>
+                        <strong id="humidity">--%</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Wind speed</span>
+                        <strong id="wind-speed">-- km/h</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>Visibility</span>
+                        <strong id="visibility">-- km</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <span>UV index</span>
+                        <strong id="uv-index">--</strong>
+                    </div>
+
+                    <p class="updated-time" id="updated-time">Waiting for weather data...</p>
+                </div>
+            </section>
+
+            <section class="forecast-section">
+                <div class="forecast-heading">
+                    <h2>Next 7 days</h2>
+                    <p>Plan ahead</p>
+                </div>
+
+                <div class="forecast-grid" id="forecast-grid">
+                    <article class="forecast-card">
+                        <p class="forecast-day">Loading</p>
+                        <span class="forecast-icon">☀️</span>
+                        <p class="forecast-description">Please wait</p>
+                        <div class="forecast-temperatures">
+                            <span>--°</span>
+                            <span>--°</span>
+                        </div>
+                    </article>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <span>ATMOS. — Look up. Stay prepared.</span>
+            <span>Weather data by Open-Meteo</span>
+        </footer>
+
+    </div>
+</body>
+</html>
