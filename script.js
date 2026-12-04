@@ -105,12 +105,18 @@ function showDate() {
 }
 function displayWeather(location, weather) {
     var current = weather.current;
+    latestCurrent = current;
     var daily = weather.daily;
 
     document.getElementById("city-name").textContent = location.name;
     document.getElementById("country-name").textContent = location.country;
-    document.getElementById("current-temp").textContent = Math.round(current.temperature_2m) + "°C";
-    document.getElementById("feels-like").textContent = Math.round(current.apparent_temperature) + "°C";
+    document.getElementById("current-temp").textContent = currentUnit === "C"
+    ? Math.round(current.temperature_2m) + "°C"
+    : Math.round((current.temperature_2m * 9 / 5) + 32) + "°F";
+
+document.getElementById("feels-like").textContent = currentUnit === "C"
+    ? Math.round(current.apparent_temperature) + "°C"
+    : Math.round((current.apparent_temperature * 9 / 5) + 32) + "°F";
     document.getElementById("humidity").textContent = current.relative_humidity_2m + "%";
     document.getElementById("wind-speed").textContent = current.wind_speed_10m + " km/h";
     document.getElementById("visibility").textContent = (current.visibility / 1000).toFixed(1) + " km";
@@ -214,3 +220,31 @@ searchForm.addEventListener("submit", function(event) {
 
 showDate();
 getWeather("Lagos");
+var unitToggle = document.getElementById("unit-toggle");
+var currentUnit = "C";
+var latestCurrent = null;
+unitToggle.addEventListener("click", function() {
+    if (!latestCurrent) {
+        return;
+    }
+
+    currentUnit = currentUnit === "C" ? "F" : "C";
+
+    if (currentUnit === "F") {
+        document.getElementById("current-temp").textContent =
+            Math.round((latestCurrent.temperature_2m * 9 / 5) + 32) + "°F";
+
+        document.getElementById("feels-like").textContent =
+            Math.round((latestCurrent.apparent_temperature * 9 / 5) + 32) + "°F";
+
+        unitToggle.textContent = "Switch to °C";
+    } else {
+        document.getElementById("current-temp").textContent =
+            Math.round(latestCurrent.temperature_2m) + "°C";
+
+        document.getElementById("feels-like").textContent =
+            Math.round(latestCurrent.apparent_temperature) + "°C";
+
+        unitToggle.textContent = "Switch to °F";
+    }
+});
