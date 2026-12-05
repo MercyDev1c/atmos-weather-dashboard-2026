@@ -283,15 +283,16 @@ searchForm.addEventListener("submit", function(event) {
     getWeather(city);
 });
 
+    var unitToggle = document.getElementById("unit-toggle");
+    var currentUnit = "C";
+    var latestCurrent = sampleWeather.current;
+    var latestForecast = sampleWeather.daily;
+
 showDate();
 
 renderCurrent(sampleWeather.current);
 renderForecast(sampleWeather.daily);
 
-var unitToggle = document.getElementById("unit-toggle");
-var currentUnit = "C";
-var latestCurrent = sampleWeather.current;
-var latestForecast = sampleWeather.daily;
 unitToggle.addEventListener("click", function() {
     if (!latestCurrent) {
         return;
