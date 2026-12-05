@@ -15,7 +15,27 @@ var visibility = document.getElementById("visibility");
 var uvIndex = document.getElementById("uv-index");
 var updatedTime = document.getElementById("updated-time");
 var forecastGrid = document.getElementById("forecast-grid");
+var sampleWeather = {
+    current: {
+        temperature_2m: 28,
+        apparent_temperature: 34,
+        relative_humidity_2m: 87,
+        wind_speed_10m: 7.6,
+        visibility: 15700,
+        weather_code: 0,
+        uv_index: 6.9
+    },
 
+    daily: [
+        { date: "2026-12-05", weather_code: 61, max: 31, min: 28 },
+        { date: "2026-12-06", weather_code: 3, max: 30, min: 27 },
+        { date: "2026-12-07", weather_code: 51, max: 30, min: 27 },
+        { date: "2026-12-08", weather_code: 53, max: 30, min: 26 },
+        { date: "2026-12-09", weather_code: 51, max: 31, min: 26 },
+        { date: "2026-12-10", weather_code: 45, max: 32, min: 26 },
+        { date: "2026-12-11", weather_code: 3, max: 32, min: 26 }
+    ]
+};
 var weatherTypes = {
     0: ["Clear sky", "☀️"],
     1: ["Mainly clear", "🌤️"],
@@ -58,7 +78,21 @@ function getWeatherIcon(code) {
     }
     return "🌤️";
 }
+function toFahrenheit(c) {
+    return (c * 9 / 5) + 32;
+}
+function toCelsius(f) {
+    return (f - 32) * 5 / 9;
+}
+function getWeatherEmoji(condition) {
+    if (condition === "sunny") return "☀️";
+    if (condition === "cloudy") return "☁️";
+    if (condition === "rain") return "🌧️";
+    if (condition === "snow") return "❄️";
+    if (condition === "foggy") return "🌫️";
 
+    return "🌤️";
+}
 function createForecastCard(day, icon, description, maxTemp, minTemp) {
     var card = document.createElement("article");
     card.className = "forecast-card";
@@ -103,52 +137,54 @@ function showDate() {
         month: "long"
     });
 }
-function displayWeather(location, weather) {
-    var current = weather.current;
-    latestCurrent = current;
-    var daily = weather.daily;
+function renderCurrent(data) {
+    latestCurrent = data;
 
-    document.getElementById("city-name").textContent = location.name;
-    document.getElementById("country-name").textContent = location.country;
-    document.getElementById("current-temp").textContent = currentUnit === "C"
-    ? Math.round(current.temperature_2m) + "°C"
-    : Math.round((current.temperature_2m * 9 / 5) + 32) + "°F";
+    document.getElementById("current-temp").textContent =
+        currentUnit === "C"
+        ? Math.round(data.temperature_2m) + "°C"
+        : Math.round(toFahrenheit(data.temperature_2m)) + "°F";
 
-document.getElementById("feels-like").textContent = currentUnit === "C"
-    ? Math.round(current.apparent_temperature) + "°C"
-    : Math.round((current.apparent_temperature * 9 / 5) + 32) + "°F";
-    document.getElementById("humidity").textContent = current.relative_humidity_2m + "%";
-    document.getElementById("wind-speed").textContent = current.wind_speed_10m + " km/h";
-    document.getElementById("visibility").textContent = (current.visibility / 1000).toFixed(1) + " km";
-    document.getElementById("uv-index").textContent = daily.uv_index_max[0];
+    document.getElementById("feels-like").textContent =
+        currentUnit === "C"
+        ? Math.round(data.apparent_temperature) + "°C"
+        : Math.round(toFahrenheit(data.apparent_temperature)) + "°F";
 
-    var code = current.weather_code;
-    var description = getWeatherDescription(code);
-    var icon = getWeatherIcon(code);
+    document.getElementById("humidity").textContent =
+        data.relative_humidity_2m + "%";
 
-    document.getElementById("weather-description").textContent = description;
-    document.getElementById("weather-icon").textContent = icon;
-    document.getElementById("updated-time").textContent = "Weather updated just now";
+    document.getElementById("wind-speed").textContent =
+        data.wind_speed_10m + " km/h";
 
-    var forecastGrid = document.getElementById("forecast-grid");
+    document.getElementById("visibility").textContent =
+        (data.visibility / 1000).toFixed(1) + " km";
+
+    document.getElementById("weather-icon").textContent =
+        getWeatherIcon(data.weather_code);
+
+    document.getElementById("weather-description").textContent =
+        getWeatherDescription(data.weather_code);
+}
+function renderForecast(days) {
     forecastGrid.innerHTML = "";
 
-    for (var i = 0; i < daily.time.length; i++) {
-        var forecastDate = new Date(daily.time[i] + "T00:00:00");
-        var day = new Intl.DateTimeFormat("en", {
+    days.forEach(function(day) {
+        var date = new Date(day.date + "T00:00:00");
+
+        var dayName = date.toLocaleDateString("en", {
             weekday: "short"
-        }).format(forecastDate);
+        });
 
         var card = createForecastCard(
-            day,
-            getWeatherIcon(daily.weather_code[i]),
-            getWeatherDescription(daily.weather_code[i]),
-            Math.round(daily.temperature_2m_max[i]),
-            Math.round(daily.temperature_2m_min[i])
+            dayName,
+            getWeatherIcon(day.weather_code),
+            getWeatherDescription(day.weather_code),
+            day.max,
+            day.min
         );
 
         forecastGrid.appendChild(card);
-    }
+    });
 }
 function getWeather(city) {
     searchButton.disabled = true;
@@ -192,11 +228,31 @@ function getWeather(city) {
                 });
             });
         })
-        .then(function(result) {
-            displayWeather(result.location, result.weather);
-            searchMessage.textContent = "";
-            cityInput.value = "";
-        })
+     .then(function(result) {
+    var weather = result.weather;
+
+    document.getElementById("city-name").textContent =
+        result.location.name;
+
+    document.getElementById("country-name").textContent =
+        result.location.country;
+
+    renderCurrent(weather.current);
+
+    var days = weather.daily.time.map(function(date, index) {
+        return {
+            date: date,
+            weather_code: weather.daily.weather_code[index],
+            max: Math.round(weather.daily.temperature_2m_max[index]),
+            min: Math.round(weather.daily.temperature_2m_min[index])
+        };
+    });
+
+    renderForecast(days);
+
+    searchMessage.textContent = "";
+    cityInput.value = "";
+})   
         .catch(function(error) {
             searchMessage.textContent = error.message;
         })
