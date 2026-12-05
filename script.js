@@ -113,10 +113,14 @@ function createForecastCard(day, icon, description, maxTemp, minTemp) {
     temperatures.className = "forecast-temperatures";
 
     var high = document.createElement("span");
-    high.textContent = maxTemp + "°";
+  high.textContent = currentUnit === "C"
+    ? maxTemp + "°C"
+    : toFahrenheit(maxTemp) + "°F";  
 
     var low = document.createElement("span");
-    low.textContent = minTemp + "°";
+    low.textContent = currentUnit === "C"
+        ? minTemp + "°C"
+        : toFahrenheit(minTemp) + "°F";
 
     temperatures.appendChild(high);
     temperatures.appendChild(low);
@@ -158,7 +162,8 @@ function renderCurrent(data) {
 
     document.getElementById("visibility").textContent =
         (data.visibility / 1000).toFixed(1) + " km";
-
+    document.getElementById("uv-index").textContent =
+    data.uv_index !== undefined ? data.uv_index : "N/A";
     document.getElementById("weather-icon").textContent =
         getWeatherIcon(data.weather_code);
 
@@ -166,6 +171,8 @@ function renderCurrent(data) {
         getWeatherDescription(data.weather_code);
 }
 function renderForecast(days) {
+
+    latestForecast = days;
     forecastGrid.innerHTML = "";
 
     days.forEach(function(day) {
@@ -212,7 +219,7 @@ function getWeather(city) {
             var weatherUrl = "https://api.open-meteo.com/v1/forecast" +
                 "?latitude=" + location.latitude +
                 "&longitude=" + location.longitude +
-                "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,visibility" +
+               "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,visibility,weather_code,uv_index"  +
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max" +
                 "&timezone=auto&forecast_days=7";
 
@@ -248,6 +255,8 @@ function getWeather(city) {
         };
     });
 
+    latestForecast = days;
+
     renderForecast(days);
 
     searchMessage.textContent = "";
@@ -275,10 +284,14 @@ searchForm.addEventListener("submit", function(event) {
 });
 
 showDate();
-getWeather("Lagos");
+
+renderCurrent(sampleWeather.current);
+renderForecast(sampleWeather.daily);
+
 var unitToggle = document.getElementById("unit-toggle");
 var currentUnit = "C";
-var latestCurrent = null;
+var latestCurrent = sampleWeather.current;
+var latestForecast = sampleWeather.daily;
 unitToggle.addEventListener("click", function() {
     if (!latestCurrent) {
         return;
@@ -303,4 +316,6 @@ unitToggle.addEventListener("click", function() {
 
         unitToggle.textContent = "Switch to °F";
     }
+
+    renderForecast(latestForecast);
 });
