@@ -1,6 +1,7 @@
 var searchForm = document.getElementById("search-form");
 var cityInput = document.getElementById("city-input");
 var searchButton = document.getElementById("search-button");
+var locationButton = document.getElementById("location-button");
 var searchMessage = document.getElementById("search-message");
 
 var cityName = document.getElementById("city-name");
@@ -15,27 +16,12 @@ var visibility = document.getElementById("visibility");
 var uvIndex = document.getElementById("uv-index");
 var updatedTime = document.getElementById("updated-time");
 var forecastGrid = document.getElementById("forecast-grid");
-var sampleWeather = {
-    current: {
-        temperature_2m: 28,
-        apparent_temperature: 34,
-        relative_humidity_2m: 87,
-        wind_speed_10m: 7.6,
-        visibility: 15700,
-        weather_code: 0,
-        uv_index: 6.9
-    },
+var unitToggle = document.getElementById("unit-toggle");
 
-    daily: [
-        { date: "2026-12-05", weather_code: 61, max: 31, min: 28 },
-        { date: "2026-12-06", weather_code: 3, max: 30, min: 27 },
-        { date: "2026-12-07", weather_code: 51, max: 30, min: 27 },
-        { date: "2026-12-08", weather_code: 53, max: 30, min: 26 },
-        { date: "2026-12-09", weather_code: 51, max: 31, min: 26 },
-        { date: "2026-12-10", weather_code: 45, max: 32, min: 26 },
-        { date: "2026-12-11", weather_code: 3, max: 32, min: 26 }
-    ]
-};
+var currentUnit = "C";
+var latestCurrent = null;
+var latestForecast = [];
+
 var weatherTypes = {
     0: ["Clear sky", "☀️"],
     1: ["Mainly clear", "🌤️"],
@@ -65,34 +51,89 @@ var weatherTypes = {
     95: ["Thunderstorm", "⛈️"],
     96: ["Thunderstorm with hail", "⛈️"],
     99: ["Heavy thunderstorm", "⛈️"]
-};function getWeatherDescription(code) {
-    if (weatherTypes[code]) {
-        return weatherTypes[code][0];
-    }
-    return "Unknown weather";
+};
+
+function getWeatherDescription(code) {
+    return weatherTypes[code]
+        ? weatherTypes[code][0]
+        : "Unknown weather";
 }
 
 function getWeatherIcon(code) {
-    if (weatherTypes[code]) {
-        return weatherTypes[code][1];
-    }
-    return "🌤️";
+    return weatherTypes[code]
+        ? weatherTypes[code][1]
+        : "🌤️";
 }
+
 function toFahrenheit(c) {
     return (c * 9 / 5) + 32;
 }
-function toCelsius(f) {
-    return (f - 32) * 5 / 9;
-}
-function getWeatherEmoji(condition) {
-    if (condition === "sunny") return "☀️";
-    if (condition === "cloudy") return "☁️";
-    if (condition === "rain") return "🌧️";
-    if (condition === "snow") return "❄️";
-    if (condition === "foggy") return "🌫️";
 
-    return "🌤️";
+function setInitialDisplay() {
+    cityName.textContent = "Search for a city";
+    countryName.textContent = "";
+
+    currentTemp.textContent = "--°";
+    weatherDescription.textContent = "Waiting for weather data...";
+    weatherIcon.textContent = "🌤️";
+    feelsLike.textContent = "--°C";
+
+    humidity.textContent = "--";
+    windSpeed.textContent = "--";
+    visibility.textContent = "--";
+    uvIndex.textContent = "--";
+
+    updatedTime.textContent = "Weather data will appear here.";
+
+    forecastGrid.innerHTML = "";
+
+    unitToggle.textContent = "Switch to °F";
+    searchMessage.textContent = "";
 }
+
+function setLoadingState(message, location) {
+    cityName.textContent = location || "Loading...";
+    countryName.textContent = "";
+
+    currentTemp.textContent = "--°";
+    weatherDescription.textContent = "Loading weather...";
+    weatherIcon.textContent = "⏳";
+    feelsLike.textContent = "--";
+
+    humidity.textContent = "--";
+    windSpeed.textContent = "--";
+    visibility.textContent = "--";
+    uvIndex.textContent = "--";
+
+    updatedTime.textContent = "Please wait...";
+    forecastGrid.innerHTML = "";
+
+    searchMessage.textContent = message;
+
+    latestCurrent = null;
+    latestForecast = [];
+}
+
+function showError(message) {
+    currentTemp.textContent = "--°";
+    weatherDescription.textContent = "Weather unavailable";
+    weatherIcon.textContent = "🌤️";
+    feelsLike.textContent = "--";
+
+    humidity.textContent = "--";
+    windSpeed.textContent = "--";
+    visibility.textContent = "--";
+    uvIndex.textContent = "--";
+
+    updatedTime.textContent = "Unable to update weather.";
+    forecastGrid.innerHTML = "";
+
+    searchMessage.textContent = message;
+
+    latestCurrent = null;
+    latestForecast = [];
+}
+
 function createForecastCard(day, icon, description, maxTemp, minTemp) {
     var card = document.createElement("article");
     card.className = "forecast-card";
@@ -113,14 +154,15 @@ function createForecastCard(day, icon, description, maxTemp, minTemp) {
     temperatures.className = "forecast-temperatures";
 
     var high = document.createElement("span");
-  high.textContent = currentUnit === "C"
-    ? maxTemp + "°C"
-    : toFahrenheit(maxTemp) + "°F";  
-
     var low = document.createElement("span");
-    low.textContent = currentUnit === "C"
-        ? minTemp + "°C"
-        : toFahrenheit(minTemp) + "°F";
+
+    if (currentUnit === "C") {
+        high.textContent = Math.round(maxTemp) + "°C";
+        low.textContent = Math.round(minTemp) + "°C";
+    } else {
+        high.textContent = Math.round(toFahrenheit(maxTemp)) + "°F";
+        low.textContent = Math.round(toFahrenheit(minTemp)) + "°F";
+    }
 
     temperatures.appendChild(high);
     temperatures.appendChild(low);
@@ -133,45 +175,43 @@ function createForecastCard(day, icon, description, maxTemp, minTemp) {
     return card;
 }
 
-function showDate() {
-    var today = new Date();
-    updatedTime.textContent = "Updated " + today.toLocaleDateString("en", {
-        weekday: "long",
-        day: "numeric",
-        month: "long"
-    });
-}
 function renderCurrent(data) {
     latestCurrent = data;
 
-    document.getElementById("current-temp").textContent =
-        currentUnit === "C"
-        ? Math.round(data.temperature_2m) + "°C"
-        : Math.round(toFahrenheit(data.temperature_2m)) + "°F";
+    if (currentUnit === "C") {
+        currentTemp.textContent =
+            Math.round(data.temperature_2m) + "°C";
 
-    document.getElementById("feels-like").textContent =
-        currentUnit === "C"
-        ? Math.round(data.apparent_temperature) + "°C"
-        : Math.round(toFahrenheit(data.apparent_temperature)) + "°F";
+        feelsLike.textContent =
+            Math.round(data.apparent_temperature) + "°C";
+    } else {
+        currentTemp.textContent =
+            Math.round(toFahrenheit(data.temperature_2m)) + "°F";
 
-    document.getElementById("humidity").textContent =
+        feelsLike.textContent =
+            Math.round(toFahrenheit(data.apparent_temperature)) + "°F";
+    }
+
+    humidity.textContent =
         data.relative_humidity_2m + "%";
 
-    document.getElementById("wind-speed").textContent =
+    windSpeed.textContent =
         data.wind_speed_10m + " km/h";
 
-    document.getElementById("visibility").textContent =
+    visibility.textContent =
         (data.visibility / 1000).toFixed(1) + " km";
-    document.getElementById("uv-index").textContent =
-    data.uv_index !== undefined ? data.uv_index : "N/A";
-    document.getElementById("weather-icon").textContent =
+
+    uvIndex.textContent =
+        data.uv_index != null ? data.uv_index : "N/A";
+
+    weatherIcon.textContent =
         getWeatherIcon(data.weather_code);
 
-    document.getElementById("weather-description").textContent =
+    weatherDescription.textContent =
         getWeatherDescription(data.weather_code);
 }
-function renderForecast(days) {
 
+function renderForecast(days) {
     latestForecast = days;
     forecastGrid.innerHTML = "";
 
@@ -193,81 +233,149 @@ function renderForecast(days) {
         forecastGrid.appendChild(card);
     });
 }
-function getWeather(city) {
-    searchButton.disabled = true;
-    searchMessage.textContent = "Finding your location...";
 
-    var geoUrl = "https://geocoding-api.open-meteo.com/v1/search?name=" +
-        encodeURIComponent(city) + "&count=10&language=en&format=json";
+function showUpdatedTime() {
+    updatedTime.textContent =
+        "Updated " + new Date().toLocaleString("en-GB", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+}
 
-    fetch(geoUrl)
-        .then(function(response) {
-            if (!response.ok) {
-                throw new Error("Unable to find this location.");
-            }
-            return response.json();
-        })
-        .then(function(geoData) {
-            if (!geoData.results || geoData.results.length === 0) {
-                throw new Error("City not found. Please check the spelling.");
-            }
+function updateWeatherDisplay(data, name, country) {
+    cityName.textContent = name;
+    countryName.textContent = country || "";
 
-            var location = geoData.results[0];
+    renderCurrent(data.current);
 
-            searchMessage.textContent = "Getting weather information...";
-
-            var weatherUrl = "https://api.open-meteo.com/v1/forecast" +
-                "?latitude=" + location.latitude +
-                "&longitude=" + location.longitude +
-               "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,visibility,weather_code,uv_index"  +
-                "&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max" +
-                "&timezone=auto&forecast_days=7";
-
-            return fetch(weatherUrl).then(function(response) {
-                if (!response.ok) {
-                    throw new Error("Weather information is unavailable.");
-                }
-                return response.json().then(function(data) {
-                    return {
-                        location: location,
-                        weather: data
-                    };
-                });
-            });
-        })
-     .then(function(result) {
-    var weather = result.weather;
-
-    document.getElementById("city-name").textContent =
-        result.location.name;
-
-    document.getElementById("country-name").textContent =
-        result.location.country;
-
-    renderCurrent(weather.current);
-
-    var days = weather.daily.time.map(function(date, index) {
+    var days = data.daily.time.map(function(date, index) {
         return {
             date: date,
-            weather_code: weather.daily.weather_code[index],
-            max: Math.round(weather.daily.temperature_2m_max[index]),
-            min: Math.round(weather.daily.temperature_2m_min[index])
+            weather_code: data.daily.weather_code[index],
+            max: data.daily.temperature_2m_max[index],
+            min: data.daily.temperature_2m_min[index]
         };
     });
 
-    latestForecast = days;
-
     renderForecast(days);
+    showUpdatedTime();
+}
 
-    searchMessage.textContent = "";
-    cityInput.value = "";
-})   
-        .catch(function(error) {
-            searchMessage.textContent = error.message;
-        })
-        .then(function() {
-            searchButton.disabled = false;
-        });
+async function getWeather(city) {
+    searchButton.disabled = true;
+    locationButton.disabled = true;
+
+    setLoadingState("Searching for " + city + "...", city);
+
+    try {
+        var geoUrl =
+            "https://geocoding-api.open-meteo.com/v1/search?name=" +
+            encodeURIComponent(city) +
+            "&count=10&language=en&format=json";
+
+        var geoResponse = await fetch(geoUrl);
+
+        if (!geoResponse.ok) {
+            throw new Error("Unable to find this location.");
+        }
+
+        var geoData = await geoResponse.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+            throw new Error("City not found. Check the spelling.");
+        }
+
+        var location = geoData.results[0];
+
+        searchMessage.textContent = "Getting weather information...";
+
+        var weatherUrl =
+            "https://api.open-meteo.com/v1/forecast" +
+            "?latitude=" + location.latitude +
+            "&longitude=" + location.longitude +
+            "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,visibility,weather_code,uv_index" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max" +
+            "&timezone=auto&forecast_days=7";
+
+        var weatherResponse = await fetch(weatherUrl);
+
+        if (!weatherResponse.ok) {
+            throw new Error("Weather information is unavailable.");
+        }
+
+        var weatherData = await weatherResponse.json();
+
+        updateWeatherDisplay(
+            weatherData,
+            location.name,
+            location.country
+        );
+
+        searchMessage.textContent = "";
+        cityInput.value = "";
+
+    } catch (error) {
+        console.error(error);
+
+        showError(
+            error instanceof TypeError
+                ? "Network error. Check your internet connection."
+                : error.message
+        );
+
+    } finally {
+        searchButton.disabled = false;
+        locationButton.disabled = false;
+    }
+}
+
+async function getWeatherByCoordinates(latitude, longitude) {
+    searchButton.disabled = true;
+    locationButton.disabled = true;
+
+    setLoadingState("Getting your local weather...", "Your location");
+
+    try {
+        var weatherUrl =
+            "https://api.open-meteo.com/v1/forecast" +
+            "?latitude=" + latitude +
+            "&longitude=" + longitude +
+            "&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,visibility,weather_code,uv_index" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max" +
+            "&timezone=auto&forecast_days=7";
+
+        var response = await fetch(weatherUrl);
+
+        if (!response.ok) {
+            throw new Error("Unable to retrieve your local weather.");
+        }
+
+        var data = await response.json();
+
+        updateWeatherDisplay(
+            data,
+            "Your Location",
+            ""
+        );
+
+        searchMessage.textContent = "";
+
+    } catch (error) {
+        console.error(error);
+
+        showError(
+            error instanceof TypeError
+                ? "Network error. Check your internet connection."
+                : error.message
+        );
+
+    } finally {
+        searchButton.disabled = false;
+        locationButton.disabled = false;
+    }
 }
 
 searchForm.addEventListener("submit", function(event) {
@@ -275,7 +383,7 @@ searchForm.addEventListener("submit", function(event) {
 
     var city = cityInput.value.trim();
 
-    if (city === "") {
+    if (!city) {
         searchMessage.textContent = "Please enter a city name.";
         return;
     }
@@ -283,15 +391,46 @@ searchForm.addEventListener("submit", function(event) {
     getWeather(city);
 });
 
-    var unitToggle = document.getElementById("unit-toggle");
-    var currentUnit = "C";
-    var latestCurrent = sampleWeather.current;
-    var latestForecast = sampleWeather.daily;
+locationButton.addEventListener("click", function() {
+    if (!navigator.geolocation) {
+        searchMessage.textContent =
+            "Location is not supported by your browser.";
+        return;
+    }
 
-showDate();
+    locationButton.disabled = true;
 
-renderCurrent(sampleWeather.current);
-renderForecast(sampleWeather.daily);
+    searchMessage.textContent =
+        "Requesting location permission...";
+
+    navigator.geolocation.getCurrentPosition(
+        function(position) {
+            getWeatherByCoordinates(
+                position.coords.latitude,
+                position.coords.longitude
+            );
+        },
+        function(error) {
+            locationButton.disabled = false;
+
+            if (error.code === 1) {
+                searchMessage.textContent =
+                    "Please allow location access in your browser.";
+            } else if (error.code === 2) {
+                searchMessage.textContent =
+                    "Your location is unavailable.";
+            } else {
+                searchMessage.textContent =
+                    "Location request timed out. Try again.";
+            }
+        },
+        {
+            enableHighAccuracy: false,
+            timeout: 15000,
+            maximumAge: 300000
+        }
+    );
+});
 
 unitToggle.addEventListener("click", function() {
     if (!latestCurrent) {
@@ -300,23 +439,11 @@ unitToggle.addEventListener("click", function() {
 
     currentUnit = currentUnit === "C" ? "F" : "C";
 
-    if (currentUnit === "F") {
-        document.getElementById("current-temp").textContent =
-            Math.round((latestCurrent.temperature_2m * 9 / 5) + 32) + "°F";
+    unitToggle.textContent =
+        currentUnit === "C" ? "Switch to °F" : "Switch to °C";
 
-        document.getElementById("feels-like").textContent =
-            Math.round((latestCurrent.apparent_temperature * 9 / 5) + 32) + "°F";
-
-        unitToggle.textContent = "Switch to °C";
-    } else {
-        document.getElementById("current-temp").textContent =
-            Math.round(latestCurrent.temperature_2m) + "°C";
-
-        document.getElementById("feels-like").textContent =
-            Math.round(latestCurrent.apparent_temperature) + "°C";
-
-        unitToggle.textContent = "Switch to °F";
-    }
-
+    renderCurrent(latestCurrent);
     renderForecast(latestForecast);
 });
+
+setInitialDisplay();

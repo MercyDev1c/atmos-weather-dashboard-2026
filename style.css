@@ -16,9 +16,9 @@
 
 body {
     min-height: 100vh;
-    background:linear-gradient(rgba(5, 12, 30, 0.45), rgba(5, 12, 30, 0.65)),
-    url("img/example.com.jpeg") center center / cover no-repeat fixed;
-
+    background:
+        linear-gradient(rgba(5, 12, 30, 0.45), rgba(5, 12, 30, 0.65)),
+        url("img/example.com.jpeg") center center / cover no-repeat fixed;
     color: var(--text);
     font-family: "DM Sans", sans-serif;
     padding: 32px 6%;
@@ -89,12 +89,19 @@ button {
     font-size: 15px;
 }
 
+.search-area {
+    width: 100%;
+    max-width: 560px;
+    margin-bottom: 25px;
+}
+
 .search-box {
     display: flex;
     align-items: center;
     gap: 12px;
+    width: 100%;
     max-width: 560px;
-    margin-bottom: 45px;
+    margin-bottom: 10px;
     padding: 7px;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -136,10 +143,42 @@ button {
     cursor: not-allowed;
 }
 
+#location-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: fit-content;
+    min-height: 48px;
+    margin-left: auto;
+    padding: 13px 22px;
+    color: #172235;
+    background: var(--accent);
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: opacity 0.2s ease;
+}
+
+#location-button:hover {
+    opacity: 0.85;
+}
+
+#location-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.location-icon {
+    font-size: 17px;
+}
+
 #search-message {
     min-height: 20px;
-    margin-top: -32px;
-    margin-bottom: 20px;
+    margin-top: 0;
+    margin-bottom: 25px;
     color: var(--accent);
     font-size: 13px;
 }
@@ -151,10 +190,10 @@ button {
     gap: 30px;
     overflow: hidden;
     padding: 42px;
-    background:radial-gradient(ellipse at 80% 15%, rgba(83, 103, 190, 0.35), transparent 40%),
-    radial-gradient(ellipse at 15% 75%, rgba(35, 91, 160, 0.25), transparent 45%),
-    linear-gradient(135deg, #07142f 0%, #101d3d 50%, #080f25 100%);
-
+    background:
+        radial-gradient(ellipse at 80% 15%, rgba(83, 103, 190, 0.35), transparent 40%),
+        radial-gradient(ellipse at 15% 75%, rgba(35, 91, 160, 0.25), transparent 45%),
+        linear-gradient(135deg, #07142f 0%, #101d3d 50%, #080f25 100%);
     border: 1px solid var(--border);
     border-radius: 24px;
     margin-bottom: 55px;
@@ -336,6 +375,27 @@ footer span:last-child {
     color: var(--accent);
 }
 
+#unit-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent);
+    color: #172235;
+    border: none;
+    border-radius: 9px;
+    padding: 13px 24px;
+    min-width: 150px;
+    min-height: 48px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+#unit-toggle:hover {
+    opacity: 0.85;
+}
+
 @media (max-width: 900px) {
     .forecast-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -357,6 +417,26 @@ footer span:last-child {
 
     .intro h1 {
         letter-spacing: -2px;
+    }
+
+    .search-area {
+        max-width: 100%;
+    }
+
+    .search-box {
+        gap: 6px;
+    }
+
+    .search-box input {
+        padding: 13px 9px;
+    }
+
+    .search-box button {
+        padding: 13px 15px;
+    }
+
+    #location-button {
+        padding: 12px 18px;
     }
 
     .weather-card {
@@ -401,4 +481,48 @@ footer span:last-child {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
+}
+.search-area {
+    width: 100%;
+    max-width: 560px;
+    margin-bottom: 25px;
+}
+
+.search-area .search-box {
+    width: 100%;
+    max-width: 100%;
+    margin-bottom: 10px;
+}
+
+#location-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: fit-content;
+    min-height: 48px;
+    margin: 0 7px 0 auto;
+    padding: 13px 22px;
+    background: var(--accent);
+    color: #172235;
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+#location-button:hover {
+    opacity: 0.85;
+}
+
+#location-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.location-icon {
+    font-size: 17px;
 }
