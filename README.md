@@ -84,8 +84,8 @@ atmos-weather-dashboard-2026/
 
 ## Live Demo
 
-https://atmos-weather-dashboard-2026.netlify.app
-
+- Netlify: https://atmos-weather-dashboard-2026.netlify.app/
+- GitHub Pages: https://mercydev1c.github.io/atmos-weather-dashboard-2026/
 ## Project Information
 
 Project: ATMOS Weather Dashboard
